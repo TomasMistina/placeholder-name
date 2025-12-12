@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Random Question Picker</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      background: #4a90e2;
+      color: white;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #3a78c2;
+    }
+    .secondary {
+      background: #666;
+    }
+    .secondary:hover {
+      background: #555;
+    }
+    .danger {
+      background: #d9534f;
+    }
+    .danger:hover {
+      background: #c43d3a;
+    }
+    .question-box {
+      margin-top: 20px;
+      padding: 20px;
+      border-radius: 12px;
+      background: #eef3ff;
+      text-align: center;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="container">
+    <h1>Spoznaj ma viac</h1>
+
+    <button @click="pickQuestion" :disabled="availableQuestions.length === 0">
+      Vybrať náhodnú otázku
+    </button>
+
+    <button class="danger" @click="resetPot">
+      Resetovať otázky
+    </button>
+
+    <div v-if="currentQuestion" class="question-box">
+      {{ currentQuestion }}
+      <button class="secondary" @click="currentQuestion = null" style="margin-top:15px;">
+        Skryť otázku
+      </button>
+      <button @click="pickQuestion">
+        Vybrať ďalšiu
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          allQuestions: [
+            "Čo je otázka, ktorú by si chcel, aby sa ťa iní ľudia pýtali častejšie?", 
+            "Čo je taká vec, ktorú si myslíš, že by ľudia o tebe na prvý pohľad nepovedali?", 
+            "Na čo sa tento týždeň najviac tešíš?", 
+            "Keby si môžeš vybrať, že lusknutím prsta sa ocitneš hocikde na svete, kde by si chcel byť?", 
+            "Keby si mohol žiť v hocijakom svete z knihy alebo filmu, kde by si chcel žiť?", 
+            "Keby si mohol pridať alebo odobrať jednu vec, či zviera, či princíp, proste hocičo z fungovania sveta, čo by to bolo?", 
+            "Keby si mal bývať v inej krajine ako Slovensko, kde by to bolo?", 
+            "Keby si mohol instantne ovládať 3 jazyky, ktoré nevieš, ktoré by to boli?", 
+            "Keby si bol schopný sa instantne naučiť nový jazyk ale, na to aby si sa ho instantne naučil by si musel obetovať a zabudnúť jeden z tých, čo ovládaš, bral by si to? Pravdaže nebol by si schopný switchovať naspäť medzi jazykmi.", 
+            "Keby si mohol nadobudnúť superschopnosť, ale ak by si ju mal ty, tak by ju mal aj všetci ostatní ľudia na svete, aká by to bola?", 
+            "Keby si mohol robiť hocijaké povolanie, aké by si chcel a peniaze by neboli problém, čo by si robil?", 
+            "Keby si mohol zabudnúť nejaký zážitok z detstva, vrátiť sa do toho momentu a prežiť ho znovu, čo by to bolo?", 
+            "Čo je tvoj skrytý talent, o ktorom vie málo ľudí alebo nikto?", 
+            "Čo je pre teba motiváciou robiť veci, ktoré sa ti nechcú?", 
+            "Čo je tvoj odbúravač stresu/zdroj komfortu?", 
+            "Čo si myslíš, že si ľudia na tebe najviac všímajú?", 
+            "Čo je v poslednom čase vec, do ktorej vnímaš že ťa Boh najviac volá?", 
+            "Keby bol tvoj momentálny vzťah s Bohom jedlom, aké by to bolo jedlo a prečo?", 
+            "Čo ťa posledný týždeň najviac zaujalo alebo sa ťa dotklo, či už to bolo niečo v prírode, alebo meste, alebo z Biblie, či kázne, alebo rozhovor s niekým, alebo myšlienka či nápad?", 
+            "Ako najradšej tráviš čas, keď si sám?", 
+            "Sníval sa ti niekedy nejaký sen, ktorý si doteraz pamätáš?", 
+            "Prichádza ti na myseľ niečo, čo si myslíš, alebo vieš, že si o tebe druhí ľudia myslia aj keď to nie je pravda? Teda v čom si ľudia vytvárajú najnepresnejší/najnesprávnejší obraz o tebe?", 
+            "Čo bol tvoj najlepší shower thought?", 
+            "Čo je jedna vlastnosť/charakterová črta niekoho z tvojej rodiny alebo priateľov, ktorú na ňom obdivuješ ale ty ju nemáš?", 
+            "Čo sú vlastnosti, či črty, ktoré vnímaš na osobách druhého pohlavia ako veľmi atraktívne?", 
+            "Čo je vec, čo ťa vždy nadchne, prebudí v tebe niečo, zapáli v tebe iskru?", 
+            "Pozretie ktorého filmu najviac ovplyvnilo tvoj život?", 
+            "Čo je najčastejším dôvodom, prečo nevieš zaspať?", 
+            "Čo je vec na ktorú si si vyvinul špecifický systém, akým ju vždy robíš?", 
+            "Čo momentálne vnímaš ako tvoju službu v spoločenstve, v ktorom si?", 
+          ],
+          availableQuestions: [],
+          currentQuestion: null
+        };
+      },
+      created() {
+        this.resetPot();
+      },
+      methods: {
+        pickQuestion() {
+          if (this.availableQuestions.length === 0) return;
+          const index = Math.floor(Math.random() * this.availableQuestions.length);
+          this.currentQuestion = this.availableQuestions.splice(index, 1)[0];
+        },
+        resetPot() {
+          this.availableQuestions = [...this.allQuestions];
+          this.currentQuestion = null;
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
